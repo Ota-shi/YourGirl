@@ -52,14 +52,14 @@ async def start(update, context):
     if update.effective_chat.id not in DATA["chats"]:
         DATA["chats"].append(str(update.effective_chat.id)); save_data()
     
-    PHOTO = "https://i.imgur.com/your-photo-link.jpg"
+    PHOTO = "https://kommodo.ai/i/EQQL6n33qJB4axJYmGRD"
     TEXT = "╭──────────────╮\n┃💫 🌸 𝐇ᴇʟʟᴏ... 💗ˎ˗ 𝐖ᴇʟᴄᴏᴍᴇ 🌿, 𝐓ᴏ\n┃    Dɾᥱᥲm GіɾꙆ 💖❇️ ✨\n╭───────────────\n┠ ➻ 𝐈'ᴍ 𝐘ᴏᴜʀ 𝐂ᴜᴛᴇ 𝐁ᴏᴛ 🐼\n┃    𝐓ᴀᴘ /sᴛᴀʀᴛ 𝐅ᴏʀ 𝐅ᴜɴ 💓\n┠ ➻ 🎀 /propose /kiss /hug /slap\n┃    𝐊ᴀʀᴏ 𝐀ɴᴅ 𝐌ᴀᴋᴇ 𝐅ʀɪᴇɴᴅs 💌\n╰──────────────────────── ·  · ✦"
 
     await update.message.reply_photo(photo=PHOTO, caption=TEXT)
 
 # ===== WELCOME SYSTEM =====
 
-WELCOME_PHOTO = "https://i.imgur.com/your-photo-link.jpg"  # Yahan apni photo ka link daal do
+WELCOME_PHOTO = "https://kommodo.ai/i/EQQL6n33qJB4axJYmGRD"  # Yahan apni photo ka link daal do
 WELCOME_TEXT = """╭──────────────╮
 ┃💫 🌸 𝐇ᴇʟʟᴏ... 💗ˎ˗ 𝐖ᴇʟᴄᴏᴍᴇ 🌿, 𝐓ᴏ
 ┃    Dɾᥱᥲm GіɾꙆ 💖❇️ ✨
