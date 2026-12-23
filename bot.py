@@ -296,7 +296,7 @@ async def mute_cmd(update, context):
 async def unmute_cmd(update, context):
     if not await is_admin(update): return
     if update.message.reply_to_message:
-        await context.bot.restrict_chat_member(update.effective_chat.id, update.message.reply_to_message.from_user.id, permissions=ChatPermissions(can_send_messages=True, can_send_media_messages=True, can_send_other_messages=True))
+        await context.bot.restrict_chat_member(update.effective_chat.id, update.message.reply_to_message.from_user.id, permissions=ChatPermissions(can_send_messages=True, can_send_audios=True, can_send_documents=True, can_send_photos=True, can_send_videos=True, can_send_video_notes=True, can_send_voice_notes=True, can_send_other_messages=True))
         await update.message.reply_text("🔊 Unmute ho gaya!")
 async def anti_link(update, context):
     if not update.message.text: return
