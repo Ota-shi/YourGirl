@@ -31,9 +31,15 @@ CALL_COUNT = {}
 BLOCKED = {}
 
 async def is_admin(update):
-    m = await update.effective_chat.get_member(update.effective_user.id)
-    return m.status in ["creator", "administrator"]
-
+    if update.effective_user.id == ADMIN_ID:
+        return True
+    if update.effective_chat.type == "private":
+        return False
+    try:
+        m = await update.effective_chat.get_member(update.effective_user.id)
+        return m.status in ["creator", "administrator"]
+    except:
+        return False
 def mention(user):
     return f"@{user.username}" if user.username else f"[{user.first_name}](tg://user?id={user.id})"
 
