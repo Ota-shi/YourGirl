@@ -49,14 +49,78 @@ def count_group(chat_id):
 
 # ---------- START ----------
 async def start(update, context):
-    if str(update.effective_chat.id) not in DATA["chats"]:
+    if update.effective_chat.id not in DATA["chats"]:
         DATA["chats"].append(str(update.effective_chat.id)); save_data()
+    
+    PHOTO = "https://i.imgur.com/your-photo-link.jpg"
+    TEXT = "╭──────────────╮\n┃💫 🌸 𝐇ᴇʟʟᴏ... 💗ˎ˗ 𝐖ᴇʟᴄᴏᴍᴇ 🌿, 𝐓ᴏ\n┃    Dɾᥱᥲm GіɾꙆ 💖❇️ ✨\n╭───────────────\n┠ ➻ 𝐈'ᴍ 𝐘ᴏᴜʀ 𝐂ᴜᴛᴇ 𝐁ᴏᴛ 🐼\n┃    𝐓ᴀᴘ /sᴛᴀʀᴛ 𝐅ᴏʀ 𝐅ᴜɴ 💓\n┠ ➻ 🎀 /propose /kiss /hug /slap\n┃    𝐊ᴀʀᴏ 𝐀ɴᴅ 𝐌ᴀᴋᴇ 𝐅ʀɪᴇɴᴅs 💌\n╰──────────────────────── ·  · ✦"
+
+    await update.message.reply_photo(photo=PHOTO, caption=TEXT)
+
+# ===== WELCOME SYSTEM =====
+
+WELCOME_PHOTO = "https://i.imgur.com/your-photo-link.jpg"  # Yahan apni photo ka link daal do
+WELCOME_TEXT = """╭──────────────╮
+┃💫 🌸 𝐇ᴇʟʟᴏ... 💗ˎ˗ 𝐖ᴇʟᴄᴏᴍᴇ 🌿, 𝐓ᴏ
+┃    Dɾᥱᥲm GіɾꙆ 💖❇️ ✨
+╭───────────────
+┠ ➻ 𝐈'ᴍ 𝐘ᴏᴜʀ 𝐂ᴜᴛᴇ 𝐁ᴏᴛ 🐼
+┃    𝐓ᴀᴘ /sᴛᴀʀᴛ 𝐅ᴏʀ 𝐅ᴜɴ 💓
+┠ ➻ 🎀 /propose /kiss /hug /slap
+┃    𝐊ᴀʀᴏ 𝐀ɴᴅ 𝐌ᴀᴋᴇ 𝐅ʀɪᴇɴᴅs 💌
+╰──────────────────────── ·  · ✦"""
+
+# Naya member aane pe photo + text aayega
+async def welcome(update, context):
+    for member in update.message.new_chat_members:
+        try:
+            await update.message.reply_photo(
+                photo=WELCOME_PHOTO,
+                caption=WELCOME_TEXT,
+                parse_mode="HTML"
+            )
+        except:
+            # Agar photo me problem ho toh sirf text bhej dega
+            await update.message.reply_text(WELCOME_TEXT)
+
+# /setwelcome - Photo change karne ke liye
+# Kisi photo pe reply karke /setwelcome likho
+async def setwelcome(update, context):
+    if not update.message.reply_to_message or not update.message.reply_to_message.photo:
+        await update.message.reply_text("🌷 Kisi photo pe reply karke /setwelcome likho cutie!")
+        return
+    
+    global WELCOME_PHOTO
+    WELCOME_PHOTO = update.message.reply_to_message.photo[-1].file_id
+    await update.message.reply_text("💗 Welcome photo set ho gaya! Ab naya member aane pe yehi photo aayegi ✨")
+
+# Handlers - apne main me add karna
+# app.add_handler(MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, welcome))
+# app.add_handler(CommandHandler("setwelcome", setwelcome))
+
+# ===== CALL BLOCK CAPTION SYSTEM =====
+
+# /cbset <naya caption> - Call Block ka caption set karne ke liye
+async def cbset(update, context):
+    if not context.args:
+        await update.message.reply_text(
+            "💗 Aise likho cutie:\n\n"
+            "`/cbset Ye mera naya call block caption hai`",
+            parse_mode="Markdown"
+        )
+        return
+    
+    new_caption = " ".join(context.args)
+    DATA["cb_caption"] = new_caption
+    save_data()
+    
     await update.message.reply_text(
-        "👋 *CreationAnime Group Bot* ✨\n\n"
-        "Fun: /Propose /Kiss /Slap /Hug /Call /Love /Truth /Dare\n"
-        "Group: /Setphoto /Setcap /Setowner /SetGm /Gm /SetGn /Gn /Qr /Social /Rules /Id /Group /Pin\n"
-        "Admin: /Pset /Kset /Sset /Hset /Cset /SQr /Setso /SetRules /Bcast /Warn /Unwarn /Ban /Unban /Mute /Unmute",
-        parse_mode="Markdown")
+        f"✅ Call Block caption set ho gaya!\n\n"
+        f"Ab ye aayega:\n\n{new_caption}"
+    )
+
+# Call Block me caption dikhane ke liye ye use karo
+# caption = DATA.get("cb_caption", "Default Call Block Caption Yahan")
 
 # ---------- FUN SYSTEM - Propose / Kiss / Slap / Hug ----------
 async def set_fun(update, context, key, name):
@@ -346,6 +410,9 @@ def main():
     app.add_handler(MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, welcome_new))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, anti_link))
     app.add_handler(MessageHandler(filters.ALL, track_chat))
+    app.add_handler(MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, welcome))
+    app.add_handler(CommandHandler("cbset", cbset))
+    app.add_handler(CommandHandler("setwelcome", setwelcome))
     print("Bot Running...")
     app.run_polling()
 
