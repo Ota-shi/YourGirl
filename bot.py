@@ -2,7 +2,7 @@ import json, os, asyncio, datetime, random, hashlib
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, ChatPermissions
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters, ContextTypes, ChatMemberHandler
 
-BOT_TOKEN = os.getenv("8690035524:AAGrORyu8MKUQw1uZwM3h8Om_z5kmWEdZdM")
+BOT_TOKEN = os.getenv("BOT_TOKEN")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))  # Ye naya hai
 LOG_GROUP = -1003111568832
 BOT_NAME = "Oishi"
