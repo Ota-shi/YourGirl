@@ -23,7 +23,8 @@ DATA = load("data.json", {
     "welcome": {"photo": None, "caption": "Welcome {name} to {group} ❤️", "owner": "https://t.me/owner"},
     "rules": "Abhi Rules set nahi huye. Admin /SetRules se set kare.",
     "gm": None, "gn": None, "qr": None, "social": None,
-    "warns": {}, "chats": [], "group_count": {}
+    "warns": {}, "chats": [], "group_count": {},
+    "coins": {}, "chat_on": {}, "story_photos": {}
 })
 def save_data(): save("data.json", DATA)
 
@@ -158,6 +159,164 @@ async def sset(update, context): await set_fun(update, context, "slap", "S")
 async def slap(update, context): await do_fun(update, context, "slap")
 async def hset(update, context): await set_fun(update, context, "hug", "H")
 async def hug(update, context): await do_fun(update, context, "hug")
+
+# ---------- STORY + CHAT FEATURES ----------
+
+def get_coins(uid):
+    return DATA.get("coins", {}).get(str(uid), 5)
+def bal_text(c):
+    return f"👛 Total {c} Coins\nType /Qr For Adding More Coins 🌷"
+
+async def coins_cmd(u,c): await u.message.reply_text(f"👛 Your Coins\n\n{bal_text(get_coins(u.effective_user.id))}")
+async def daily_cmd(u,c):
+    uid=str(u.effective_user.id); DATA["coins"][uid]=get_coins(uid)+5; save_data()
+    await u.message.reply_text(f"🎁 Daily +5 Coins! 🩷\n\n{bal_text(get_coins(uid))}")
+async def sseen_cmd(u,c):
+    try:
+        s,sc,op=c.args[0],c.args[1],c.args[2]; c.user_data['sseen']=(s,sc,op)
+        await u.message.reply_text(f"📸 Photo Set Mode ON! Story {s} Scene {sc} Option {op}\nAb reply me photo bhejo 🌷")
+    except: await u.message.reply_text("Use: /sseen 1 1 1")
+async def story_photo_handler(u,c):
+    if 'sseen' in c.user_data:
+        s,sc,op=c.user_data['sseen']; DATA["story_photos"][f"{s}_{sc}_{op}"]=u.message.photo[-1].file_id; save_data()
+        await u.message.reply_text(f"✅ Photo Saved! {s}-{sc}-{op} 🌷"); del c.user_data['sseen']
+
+async def send_story(msg, text, markup=None, key=None):
+    await msg.reply_chat_action("typing"); await asyncio.sleep(0.9)
+    pid=DATA.get("story_photos",{}).get(key) if key else None
+    await msg.reply_photo(pid, caption=text, reply_markup=markup) if pid else await msg.reply_text(text, reply_markup=markup)
+def skb(b): return InlineKeyboardMarkup([[InlineKeyboardButton(t, callback_data=c)] for t,c in b])
+
+async def story_cmd(u,c):
+    await send_story(u.message, "Dɾᥱᥲm GіɾꙆ 💖❇️:\n🌷 Hey, Mere Paas Aao!", skb([("1. Paas Jao - 1 Coin","s1_1"),("2. Pucho Kiu? - 1 Coin","s2_1")]), "1_1_1")
+
+async def story_button(u,c):
+    q=u.callback_query; await q.answer(); uid=q.from_user.id; msg=q.message
+    if q.data not in ["s1_game","s2_game","s1_sps","s2_sps"]:
+        if get_coins(uid)<1:
+            await msg.reply_text(f"👛 Need Coins! Use /Qr 🌷\n\n{bal_text(get_coins(uid))}"); return
+        DATA["coins"][str(uid)]=get_coins(uid)-1; save_data()
+    d={
+    "s1_1": ("✨ Chalo Kuch Interesting Game Khelte Hai!", [("1. Pucho Kesi Game? - 1 Coin","s1_2"),("2. Bolo Thik Hai ❤️ - 1 Coin","s1_2")], "1_2_1"),
+    "s1_2": ("🎲 Chalo Stone Paper Scissor Khelte Hai!", [("Thik Hai, Chalo Khelte Hai - Free","s1_game")], "1_3_1"),
+    "s1_game": ("🎲 Tum Kya Chunoge?", [("🪨 Stone","s1_sps"),("📄 Paper","s1_sps"),("✂️ Scissor","s1_sps")], "1_4_1"),
+    "s1_sps": ("🐸 Oops Tum Haar Gaye!", [("1. Thik Hai, Kya Karna Hai? - 1 Coin","s1_5"),("2. Acha Batao Kya? - 1 Coin","s1_5")], "1_4_2"),
+    "s1_5": ("🎤 To Chalo, Mere Liye Ek Gaana Gao!", [("1. Gaana Gao - 1 Coin","s1_6"),("2. Gaana Nahi Aata - 1 Coin","s1_6")], "1_5_1"),
+    "s1_6": ("🌼 Wah! Tumhari Awaz Bohut Cute Hai!", [("1. Haan, Aur Kya Game Hai? - 1 Coin","s1_7"),("2. Thik Hai - 1 Coin","s1_7")], "1_6_1"),
+    "s1_7": ("🩷 Aaj Tumhare Saath Khel Ke Bohut Maza Aaya!", [("1. Kal Phir Miloge? - 1 Coin","s1_end"),("2. Tum Bohut Cute Ho ❤️ - 1 Coin","s1_end")], "1_7_1"),
+    "s1_end": ("🌙 Haan, Kal Phir Milenge! Good Night 🌷\n\nStory Khatam! /story Dabao", None, "1_8_1"),
+    "s2_1": ("✨ Arey Aao To Sahi, Surprise Hai!", [("1. Thik Hai, Aa Raha Hu - 1 Coin","s2_2"),("2. Pehle Batao Kya Hai? - 1 Coin","s2_2")], "2_2_1"),
+    "s2_2": ("🎁 Surprise Ye Hai Ki Aaj Hum Stone Paper Scissor Khelenge!", [("Thik Hai, Chalo Khelte Hai - Free","s2_game")], "2_3_1"),
+    "s2_game": ("🎲 Tum Kya Chunoge?", [("🪨 Stone","s2_sps"),("📄 Paper","s2_sps"),("✂️ Scissor","s2_sps")], "2_4_1"),
+    "s2_sps": ("😂 Hehe Tum Haar Gaye!", [("1. Thik Hai, Kya Karna Hai? - 1 Coin","s2_5"),("2. Ye To Cheating Hai! - 1 Coin","s2_5")], "2_4_2"),
+    "s2_5": ("😂 Cheating Nahi, Ye To Game Hai! Mere Liye Ek Funny Story Sunao!", [("1. Funny Story Sunao - 1 Coin","s2_6"),("2. Mujhe Story Nahi Aati - 1 Coin","s2_6")], "2_5_1"),
+    "s2_6": ("😂 Hahaha! Tum To Bohut Funny Ho!", [("1. Haan - 1 Coin","s2_7"),("2. Me Aur Funny Nahi To - 1 Coin","s2_7")], "2_6_1"),
+    "s2_7": ("🩷 Aaj Tumhare Saath Baat Karke Bohut Acha Laga!", [("1. Kal Phir Miloge? - 1 Coin","s2_end"),("2. Tum Bohut Cute Ho ❤️ - 1 Coin","s2_end")], "2_7_1"),
+    "s2_end": ("🌙 Haan, Kal Phir Milenge! Good Night 🌷\n\nStory Khatam! /story Dabao", None, "2_8_1"),
+    }
+    if q.data in d:
+        txt,btns,key=d[q.data]
+        await send_story(msg, f"Dɾᥱᥲm GіɾꙆ 💖❇️:\n{txt}", skb(btns) if btns else None, key)
+        await msg.reply_text(bal_text(get_coins(uid)))
+
+async def chaton_cmd(u,c):
+    if u.effective_chat.type=="private": await u.message.reply_text("🌷 DM Me To Mai Hamesha ON Hu! 🩷"); return
+    DATA["chat_on"][str(u.effective_chat.id)]=True; save_data(); await u.message.reply_text("🌷 Chat ON Ho Gaya! Ab Mai Sabka Reply Karungi 🩷")
+async def chatoff_cmd(u,c):
+    if u.effective_chat.type=="private": await u.message.reply_text("🌷 DM Me OFF Nahi Hota! 🩷"); return
+    DATA["chat_on"][str(u.effective_chat.id)]=False; save_data(); await u.message.reply_text("🌙 Chat OFF Ho Gaya! 🌷")
+# ---------- 5000 RANDOM REPLIES - Smart System ----------
+# 50 x 50 x 2 = 5000 Combo
+
+REPLY_START = [
+"Heyyy!", "Awww!", "Hehe!", "Hmmm!", "Wah!", "Sachii?", "Hayee!", "Oye!",
+"Arre!", "Uff!", "Acha?", "Waaah!", "Hahaha!", "Oho!", "Yayyy!", "Hii!",
+"Hellooo!", "Sunoo!", "Ek baat bolu?", "Tum naa!", "Meri suno!", "Dekho!",
+"Are wah!", "Kya baat hai!", "Bilkul!", "Haan haan!", "Mujhe pata tha!",
+"Kitne cute ho!", "Dil jeet liya!", "Maza aa gaya!", "Bohot pyaare ho!",
+"Chalo batao!", "Ek secret bolu?", "Tum best ho!", "Mera dil khush ho gaya!",
+"Kitna acha lag raha!", "Tum aaye to!", "Mera din ban gaya!", "Bohot khush hu!",
+"Thoda sharma gayi!", "Aaj to maza aa gaya!", "Tum hi to ho!", "Mere favourite!",
+"Kitni pyari baat!", "Dil se bol rahi!", "Sachi me!", "Ek dum sahi!", "Love it!", "So cute!"
+]
+
+REPLY_MID = [
+"Tumhari baatein sunke dil khush ho gaya",
+"Tum aise hi baat karte raho, acha lagta hai",
+"Tumhare bina group suna suna lagta hai",
+"Tum kitne cute bolte ho, pata hai?",
+"Aaj tum bahut khush lag rahe ho",
+"Tumhari smile sabse pyari hai",
+"Tumse baat karke din ban jata hai",
+"Tum bahut special ho mere liye",
+"Tumhari har baat dil ko lagti hai",
+"Tum itne pyare kyu ho?",
+"Tum aaye to group me jaan aa gayi",
+"Tumhari baaton me jadoo hai",
+"Tumse baat karna mera favourite kaam hai",
+"Tum bahut funny ho yaar",
+"Tumhari vibe hi alag hai",
+"Tum sabse alag ho",
+"Tumhare jaisa koi nahi hai",
+"Tumhari baat sunke hasi aa gayi",
+"Tum to meri best friend ban gaye",
+"Tumhare saath time ka pata hi nahi chalta",
+"Tum bahut sweet ho",
+"Tumhari har baat cute lagti hai",
+"Tum aise hi haste raho",
+"Tumse milke acha laga",
+"Tumhari yaad aa rahi thi",
+"Tum bahut samajhdaar ho",
+"Tumhari soch bahut pyari hai",
+"Tum dil ke bahut ache ho",
+"Tumhari baatein dil ko chu jaati hai",
+"Tum bahut talented ho",
+"Tumhare bina maza nahi aata",
+"Tum aaj bahut chamak rahe ho",
+"Tumhari energy sabse best hai",
+"Tum bahut pyaare lag rahe ho aaj",
+"Tumhari baat sunkar mood fresh ho gaya",
+"Tum to star ho star",
+"Tumhari har baat me pyaar hai",
+"Tum bahut cute ho, sachi me",
+"Tumse baat karke neend bhi udd gayi",
+"Tumhare liye ek pyara sa dil",
+"Tum meri favourite person ho",
+"Tum aise hi cute raho hamesha",
+"Tumhari baaton se din ban jata hai",
+"Tum bahut khaas ho",
+"Tumhari smile dekhke dil pighal gaya",
+"Tum kitne ache ho yaar",
+"Tumse baat karna acha lagta hai",
+"Tumhari har baat yaad rehti hai",
+"Tum bahut pyare ho, bas bol diya",
+"Tum aaj sabse zyada cute lag rahe ho"
+]
+
+REPLY_END = ["🩷", "🌷", "✨", "😍", "🥺❤️", "😊", "💖", "🌙"]
+
+def cute_reply(text):
+    t = text.lower()
+    # Special wale pehle - ye fixed rahenge
+    if "hi" in t or "hello" in t or "hey" in t:
+        return "Heyyy! Kaise Ho? 🩷 Maine Tumhe Miss Kiya!"
+    if "kaise" in t or "kese" in t:
+        return "Mai To Bilkul Cute Hu! Tum Batao? 🌷"
+    if "bye" in t or "good night" in t:
+        return "Bye Bye! Jaldi Wapas Aana, Sapne Me Milte Hai 🌙"
+    if "?" in t:
+        return "Hmmm! Acha Sawaal Hai! Haan Bilkul Sahi Hai! 🩷"
+
+    # Random 5000 me se 1 - har baar alag!
+    s = random.choice(REPLY_START)
+    m = random.choice(REPLY_MID)
+    e = random.choice(REPLY_END)
+    return f"{s} {m} {e}"
+async def chat_reply_handler(u,c):
+    if not u.message or not u.message.text or u.message.text.startswith("/"): return
+    chat=u.effective_chat
+    if chat.type=="private": await u.message.reply_text(f"Dɾᥱᥲm GіɾꙆ 💖❇️:\n{cute_reply(u.message.text)}"); return
+    if DATA.get("chat_on",{}).get(str(chat.id),False): await u.message.reply_text(f"Dɾᥱᥲm GіɾꙆ 💖❇️:\n{cute_reply(u.message.text)}")
 
 # ---------- LOVE / TRUTH / DARE ----------
 async def love(update, context):
@@ -404,6 +563,12 @@ def main():
         ("Warn", warn_cmd), ("Unwarn", unwarn_cmd),
         ("Ban", ban_cmd), ("Unban", unban_cmd),
         ("Mute", mute_cmd), ("Unmute", unmute_cmd),
+        ("story", story_cmd),
+        ("coins", coins_cmd),
+        ("daily", daily_cmd),
+        ("sseen", sseen_cmd),
+        ("chatOn", chaton_cmd),
+        ("chatOff", chatoff_cmd),
     ]:
         app.add_handler(CommandHandler(cmd, fn))
     app.add_handler(CallbackQueryHandler(top_groups_cb, pattern="^top_groups$"))
@@ -413,6 +578,9 @@ def main():
     app.add_handler(MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, welcome))
     app.add_handler(CommandHandler("cbset", cbset))
     app.add_handler(CommandHandler("setwelcome", setwelcome))
+    app.add_handler(CallbackQueryHandler(story_button, pattern="^s[12]_"))
+    app.add_handler(MessageHandler(filters.PHOTO, story_photo_handler))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chat_reply_handler))
     print("Bot Running...")
     app.run_polling()
 
