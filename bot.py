@@ -435,7 +435,8 @@ async def cgset(update, context):
         DATA["call"]["s3"] = update.message.reply_to_message.sticker.file_id; save_data()
         await update.message.reply_text("✅ Call Block Sticker (3) set!")
 async def cbset(update, context):
-    if not await is_admasync def status_cmd(u,c):
+       if not await is_admin(update): return
+async def status_cmd(u,c):
     users = len(DATA.get("users", []))
     groups = len([k for k in DATA.get("chats",[]) if str(k).startswith("-")])
     clones = len(DATA.get("clones", {}))
