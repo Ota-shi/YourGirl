@@ -568,7 +568,6 @@ def main():
         ("SetGn", set_gn), ("Gn", gn), ("GoodNight", gn),
         ("SQr", sqr), ("Qr", qr_cmd),
         ("Setso", setso), ("Social", social),
-        ("Bcast", bcast), ("Broadcast", bcast),
         ("Warn", warn_cmd), ("Unwarn", unwarn_cmd),
         ("Ban", ban_cmd), ("Unban", unban_cmd),
         ("Mute", mute_cmd), ("Unmute", unmute_cmd),
