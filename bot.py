@@ -572,6 +572,7 @@ def main():
     ]:
         app.add_handler(CommandHandler(cmd, fn))
     app.add_handler(CallbackQueryHandler(top_groups_cb, pattern="^top_groups$"))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chat_reply_handler, block=False))
     app.add_handler(MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, welcome_new))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, anti_link))
     app.add_handler(MessageHandler(filters.ALL, track_chat))
@@ -580,7 +581,6 @@ def main():
     app.add_handler(CommandHandler("setwelcome", setwelcome))
     app.add_handler(CallbackQueryHandler(story_button, pattern="^s[12]_"))
     app.add_handler(MessageHandler(filters.PHOTO, story_photo_handler))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chat_reply_handler))
     print("Bot Running...")
     app.run_polling()
 
