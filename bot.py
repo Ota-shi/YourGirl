@@ -298,50 +298,110 @@ async def admin_cmd(u,c):
     "/Admin - Ye list\n/Status - Users + Groups\n/Bcast - Sabko msg (reply karke)\n/Clone <token> - Apna Oishi clone banao\n/chatOn - Group me chat ON\n/chatOff - Group me chat OFF\n/story - Story game\n/coins - Coins dekho\n/daily - +5 coins\n/sseen 1 1 1 - Story photo set\n/Warn /Unwarn /Ban /Unban /Mute /Unmute\n/SetRules /Rules /Pin /Id /Group\n/Setphoto /Setcap /Setowner\n/Gm /Gn /Qr /Social\n/Propose /Kiss /Slap /Hug /Love /Truth /Dare /Call",
     parse_mode="Markdown")
 
-async def status_cmd(u,c):
-    users=len(DATA.get("users",[]))
-    groups=len([x for x in DATA.get("chats",[]) if str(x).startswith("-")])
-    clones=len(DATA.get("clones",{}))
-    await u.message.reply_text(f"📊 *Oishi Status*\n\n👤 Users: {users}\n👥 Groups: {groups}\n🤖 Clones: {clones}\n\nMain bot + clones milake!", parse_mode="Markdown")
-
+# ---------- CLONE BOT MAKER ----------
 async def clone_cmd(u,c):
-    if not c.args: await u.message.reply_text("Use: /clone <bot-token>\n@BotFather se token leke bhejo 🌷"); return
-    token=c.args[0].strip()
+    chat = u.effective_chat
+    if chat.type != "private":
+        await u.message.reply_text("Clone sirf DM me hota hai 🌷 Token secret hota hai!")
+        return
+    if not c.args:
+        await u.message.reply_text("Aise likho:\n/clone 123456:ABC-TOKEN\n\nToken @BotFather se milega!")
+        return
+    token = c.args[0].strip()
     try:
         from telegram import Bot
-        b=Bot(token); me=await b.get_me()
-    except: await u.message.reply_text("❌ Token galat hai, dobara check karo!"); return
-    DATA["clones"][token]={"owner":u.effective_user.id,"username":me.username,"name":me.first_name}
+        b = Bot(token)
+        me = await b.get_me()
+    except:
+        await u.message.reply_text("Ye token galat hai! @BotFather se sahi token laao!")
+        return
+    clones = DATA.get("clones", {})
+    clones[str(u.effective_user.id)] = token
+    DATA["clones"] = clones
     save_data()
-    await u.message.reply_text(f"✅ Clone ban gaya!\n\n🤖 @{me.username}\nAb ye bhi Oishi jaisa chalega!\nOwner: Tum ho 🌷")
+    asyncio.create_task(start_clone_bot(token))
+    await u.message.reply_text(f"Ho gaya! 🎉\nTumhari bot @{me.username} ab Oishi ban gayi!\nJaake usko /start likho!")
+
+def add_all_handlers(app):
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("clone", clone_cmd))
+    app.add_handler(CommandHandler("story", story))
+    app.add_handler(CommandHandler("admin", admin_cmd))
+    app.add_handler(CommandHandler("status", status_cmd))
+    app.add_handler(CommandHandler("bcast", bcast_new))
+    app.add_handler(CommandHandler("truth", truth_cmd))
+    app.add_handler(CommandHandler("dare", dare_cmd))
+    app.add_handler(CommandHandler("love", love_cmd))
+    app.add_handler(CommandHandler("kiss", kiss_cmd))
+    app.add_handler(CommandHandler("hug", hug_cmd))
+    app.add_handler(CommandHandler("slap", slap_cmd))
+    app.add_handler(CommandHandler("propose", propose_cmd))
+    app.add_handler(CommandHandler("chaton", chaton_cmd))
+    app.add_handler(CommandHandler("chatoff", chatoff_cmd))
+    app.add_handler(CommandHandler("daily", daily_cmd))
+    app.add_handler(CommandHandler("coins", coins_cmd))
+    app.add_handler(CommandHandler("qr", qr_cmd))
+    app.add_handler(CommandHandler("social", social_cmd))
+    app.add_handler(CommandHandler("call", call_cmd))
+    app.add_handler(CommandHandler("gn", gn_cmd))
+    app.add_handler(CommandHandler("gm", gm_cmd))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chat_reply_handler))
+    app.add_handler(MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, welcome_new))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, anti_link))
+    app.add_handler(MessageHandler(filters.ALL, track_chat))
+    app.add_handler(CallbackQueryHandler(cbset))
+    app.add_handler(CallbackQueryHandler(setwelcome))
+    app.add_handler(CallbackQueryHandler(story_button))
+    app.add_handler(MessageHandler(filters.PHOTO, story_photo_handler))
+    app.add_handler(ChatMemberHandler(my_chat_member, ChatMemberHandler.MY_CHAT_MEMBER))
+    
+async def start_clone_bot(token):
+    try:
+        clone_app = Application.builder().token(token).build()
+        add_all_handlers(clone_app)
+        await clone_app.initialize()
+        await clone_app.start()
+        await clone_app.updater.start_polling()
+        print("Clone bot started!")
+    except Exception as e:
+        print(f"Clone fail: {e}")
+
+async def status_cmd(u,c):
+    users = len(DATA.get("users", []))
+    groups = len([k for k in DATA.get("chats",[]) if str(k).startswith("-")])
+    clones = len(DATA.get("clones", {}))
+    await u.message.reply_text(f"🌷 Oishi Status\n\n👤 Users: {users}\n👥 Groups: {groups}\n🤖 Clones: {clones}\n\nMain Bot: @IamYourGirlBot")
 
 async def bcast_new(u,c):
-    if not await is_admin(u): await u.message.reply_text("❌ Sirf Admin!"); return
-    if not u.message.reply_to_message: await u.message.reply_text("❌ Kisi msg pe reply karke /Bcast likho"); return
-    orig=u.message.reply_to_message; sent=0
-    # 1. Main bot ke chats
-    all_chats=list(DATA.get("chats",[]))
-    # 2. Clones ke chats bhi
-    for tok,info in DATA.get("clones",{}).items():
-        all_chats += DATA.get("clone_chats",{}).get(tok,[])
-    for cid in set(all_chats):
+    # 1. Admin ya Clone Owner hai ya nahi?
+    is_admin = str(u.effective_user.id) == str(ADMIN_ID)
+    is_clone_owner = str(u.effective_user.id) in DATA.get("clones", {})
+    if not is_admin and not is_clone_owner:
+        await u.message.reply_text("❌ Sirf Admin!")
+        return
+    # 2. Reply kiya hai ya nahi?
+    if not u.message.reply_to_message:
+        await u.message.reply_text("❌ Kisi msg pe reply karke /bcast likho!")
+        return
+    msg = u.message.reply_to_message
+    # 3. Abhi ke liye - Main bot ke chats me bhejo
+    # Clone wala bhi abhi apni bot se bhejega, kyunki c.bot uski bot hai!
+    chats = DATA.get("chats", [])
+    # Agar clone owner hai to sirf uski bot ke chats - abhi DATA alag nahi hai, isliye sabko mat bhejo
+    # Isliye pehle ye simple wala rakho:
+    sent = 0
+    for cid in list(chats):
         try:
-            if orig.photo: await c.bot.send_photo(cid, orig.photo[-1].file_id, caption=orig.caption)
-            elif orig.video: await c.bot.send_video(cid, orig.video[-1].file_id, caption=orig.caption)
-            elif orig.text: await c.bot.send_message(cid, orig.text)
-            sent+=1
+            await c.bot.copy_message(chat_id=cid, from_chat_id=u.effective_chat.id, message_id=msg.message_id)
+            sent += 1
         except: pass
-    await u.message.reply_text(f"✅ Bcast ho gaya! {sent} chats me (main + clones)")
-
-async def log_to_group(text):
-    try:
-        from telegram import Bot
-        b=Bot(BOT_TOKEN); await b.send_message(LOG_GROUP, text, parse_mode="HTML")
-    except: pass
-
-async def on_startup_log(app):
-    me=await app.bot.get_me()
-    await log_to_group(f"🟢 <b>Oishi ON ho gayi!</b>\n🤖 @{me.username}\n⏰ Ab online hu 🌷")
+    # DM users ko bhi
+    for uid in list(DATA.get("users", [])):
+        try:
+            await c.bot.copy_message(chat_id=uid, from_chat_id=u.effective_chat.id, message_id=msg.message_id)
+            sent += 1
+        except: pass
+    await u.message.reply_text(f"✅ Bcast ho gaya! {sent} jagah bhej diya!")
 
 async def my_chat_member(u,c):
     # Bot ko group me add / kick hone pe
@@ -375,7 +435,42 @@ async def cgset(update, context):
         DATA["call"]["s3"] = update.message.reply_to_message.sticker.file_id; save_data()
         await update.message.reply_text("✅ Call Block Sticker (3) set!")
 async def cbset(update, context):
-    if not await is_admin(update): return
+    if not await is_admasync def status_cmd(u,c):
+    users = len(DATA.get("users", []))
+    groups = len([k for k in DATA.get("chats",[]) if str(k).startswith("-")])
+    clones = len(DATA.get("clones", {}))
+    await u.message.reply_text(f"🌷 Oishi Status\n\n👤 Users: {users}\n👥 Groups: {groups}\n🤖 Clones: {clones}\n\nMain Bot: @IamYourGirlBot")
+
+async def bcast_new(u,c):
+    # 1. Admin ya Clone Owner hai ya nahi?
+    is_admin = str(u.effective_user.id) == str(ADMIN_ID)
+    is_clone_owner = str(u.effective_user.id) in DATA.get("clones", {})
+    if not is_admin and not is_clone_owner:
+        await u.message.reply_text("❌ Sirf Admin!")
+        return
+    # 2. Reply kiya hai ya nahi?
+    if not u.message.reply_to_message:
+        await u.message.reply_text("❌ Kisi msg pe reply karke /bcast likho!")
+        return
+    msg = u.message.reply_to_message
+    # 3. Abhi ke liye - Main bot ke chats me bhejo
+    # Clone wala bhi abhi apni bot se bhejega, kyunki c.bot uski bot hai!
+    chats = DATA.get("chats", [])
+    # Agar clone owner hai to sirf uski bot ke chats - abhi DATA alag nahi hai, isliye sabko mat bhejo
+    # Isliye pehle ye simple wala rakho:
+    sent = 0
+    for cid in list(chats):
+        try:
+            await c.bot.copy_message(chat_id=cid, from_chat_id=u.effective_chat.id, message_id=msg.message_id)
+            sent += 1
+        except: pass
+    # DM users ko bhi
+    for uid in list(DATA.get("users", [])):
+        try:
+            await c.bot.copy_message(chat_id=uid, from_chat_id=u.effective_chat.id, message_id=msg.message_id)
+            sent += 1
+        except: pass
+    await u.message.reply_text(f"✅ Bcast ho gaya! {sent} jagah bhej diya!")in(update): return
     if context.args:
         DATA["call"]["msg4"] = " ".join(context.args); save_data()
         await update.message.reply_text(f"✅ Block Msg (4): {DATA['call']['msg4']}")
@@ -591,8 +686,11 @@ def main():
     app.add_handler(CommandHandler("cbset", cbset))
     app.add_handler(CommandHandler("setwelcome", setwelcome))
     app.add_handler(CallbackQueryHandler(story_button, pattern="^s[12]_"))
+    app.add_handler(CommandHandler("clone", clone_cmd))
     app.add_handler(MessageHandler(filters.PHOTO, story_photo_handler))
     app.add_handler(ChatMemberHandler(my_chat_member, ChatMemberHandler.MY_CHAT_MEMBER))
+    for t in DATA.get("clones", {}).values():
+    asyncio.create_task(start_clone_bot(t))
     print("Bot Running...")
     app.run_polling()
 
