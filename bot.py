@@ -1,9 +1,11 @@
 import json, os, asyncio, datetime, random, hashlib
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, ChatPermissions
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters, ContextTypes
+from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters, ContextTypes, ChatMemberHandler
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))  # Ye naya hai
+LOG_GROUP = -1003111568832
+BOT_NAME = "Oishi"
 
 def load(f, d):
     if os.path.exists(f):
@@ -24,10 +26,12 @@ DATA = load("data.json", {
     "rules": "Abhi Rules set nahi huye. Admin /SetRules se set kare.",
     "gm": None, "gn": None, "qr": None, "social": None,
     "warns": {}, "chats": [], "group_count": {},
-    "coins": {}, "chat_on": {}, "story_photos": {}
+    "coins": {}, "chat_on": {}, "story_photos": {},
+    "clones": {}, "users": [], "clone_chats": {},
 })
 def save_data(): save("data.json", DATA)
-
+for k,v in {"clones":{},"users":[],"clone_chats":{},"coins":{},"chat_on":{},"story_photos":{}}.items():
+    DATA.setdefault(k,v)
 CALL_COUNT = {}
 BLOCKED = {}
 
@@ -225,99 +229,52 @@ async def chaton_cmd(u,c):
 async def chatoff_cmd(u,c):
     if u.effective_chat.type=="private": await u.message.reply_text("🌷 DM Me OFF Nahi Hota! 🩷"); return
     DATA["chat_on"][str(u.effective_chat.id)]=False; save_data(); await u.message.reply_text("🌙 Chat OFF Ho Gaya! 🌷")
-# ---------- 5000 RANDOM REPLIES - Smart System ----------
-# 50 x 50 x 2 = 5000 Combo
-
-REPLY_START = [
-"Heyyy!", "Awww!", "Hehe!", "Hmmm!", "Wah!", "Sachii?", "Hayee!", "Oye!",
-"Arre!", "Uff!", "Acha?", "Waaah!", "Hahaha!", "Oho!", "Yayyy!", "Hii!",
-"Hellooo!", "Sunoo!", "Ek baat bolu?", "Tum naa!", "Meri suno!", "Dekho!",
-"Are wah!", "Kya baat hai!", "Bilkul!", "Haan haan!", "Mujhe pata tha!",
-"Kitne cute ho!", "Dil jeet liya!", "Maza aa gaya!", "Bohot pyaare ho!",
-"Chalo batao!", "Ek secret bolu?", "Tum best ho!", "Mera dil khush ho gaya!",
-"Kitna acha lag raha!", "Tum aaye to!", "Mera din ban gaya!", "Bohot khush hu!",
-"Thoda sharma gayi!", "Aaj to maza aa gaya!", "Tum hi to ho!", "Mere favourite!",
-"Kitni pyari baat!", "Dil se bol rahi!", "Sachi me!", "Ek dum sahi!", "Love it!", "So cute!"
+# ---------- OISHI - Real Girl Style Short Reply ----------
+REPLY_50_A = [
+"hmm?", "acha?", "sach me?", "hehe", "hmm btao", "arey?", "kya hua?",
+"han bolo", "acha suno", "hmm acha", "oyee", "hehe acha", "hmm?",
+"are wah", "sachi?", "han han", "bolo na", "hmm btao na", "aww",
+"hehe tum na", "acha acha", "hmm samajh gayi", "arey sach me?",
+"han to?", "btao btao", "hehe cute", "hmm thik hai", "arey haa",
+"hmm hmm", "acha ji", "sachi me?", "oyee hoye", "han batao",
+"arey suno", "hmm bolo", "acha fir?", "hehe han", "hmm acha ji",
+"arey wah", "tum na", "hmm thik", "acha btao", "hehe acha ji",
+"han bolo na", "arey acha", "hmm sun rhi hu", "acha or btao",
+"hehe tum bhi na", "hmm han", "arey tum?", "sach bolu?"
 ]
 
-REPLY_MID = [
-"Tumhari baatein sunke dil khush ho gaya",
-"Tum aise hi baat karte raho, acha lagta hai",
-"Tumhare bina group suna suna lagta hai",
-"Tum kitne cute bolte ho, pata hai?",
-"Aaj tum bahut khush lag rahe ho",
-"Tumhari smile sabse pyari hai",
-"Tumse baat karke din ban jata hai",
-"Tum bahut special ho mere liye",
-"Tumhari har baat dil ko lagti hai",
-"Tum itne pyare kyu ho?",
-"Tum aaye to group me jaan aa gayi",
-"Tumhari baaton me jadoo hai",
-"Tumse baat karna mera favourite kaam hai",
-"Tum bahut funny ho yaar",
-"Tumhari vibe hi alag hai",
-"Tum sabse alag ho",
-"Tumhare jaisa koi nahi hai",
-"Tumhari baat sunke hasi aa gayi",
-"Tum to meri best friend ban gaye",
-"Tumhare saath time ka pata hi nahi chalta",
-"Tum bahut sweet ho",
-"Tumhari har baat cute lagti hai",
-"Tum aise hi haste raho",
-"Tumse milke acha laga",
-"Tumhari yaad aa rahi thi",
-"Tum bahut samajhdaar ho",
-"Tumhari soch bahut pyari hai",
-"Tum dil ke bahut ache ho",
-"Tumhari baatein dil ko chu jaati hai",
-"Tum bahut talented ho",
-"Tumhare bina maza nahi aata",
-"Tum aaj bahut chamak rahe ho",
-"Tumhari energy sabse best hai",
-"Tum bahut pyaare lag rahe ho aaj",
-"Tumhari baat sunkar mood fresh ho gaya",
-"Tum to star ho star",
-"Tumhari har baat me pyaar hai",
-"Tum bahut cute ho, sachi me",
-"Tumse baat karke neend bhi udd gayi",
-"Tumhare liye ek pyara sa dil",
-"Tum meri favourite person ho",
-"Tum aise hi cute raho hamesha",
-"Tumhari baaton se din ban jata hai",
-"Tum bahut khaas ho",
-"Tumhari smile dekhke dil pighal gaya",
-"Tum kitne ache ho yaar",
-"Tumse baat karna acha lagta hai",
-"Tumhari har baat yaad rehti hai",
-"Tum bahut pyare ho, bas bol diya",
-"Tum aaj sabse zyada cute lag rahe ho"
+REPLY_50_B = [
+"🌷", "🩷", "✨", "😊", "🥺", "💖", "😍", "hehe", "hmm", "acha",
+"or btao", "fir?", "sachi?", "aww", "tum btao", "kya kar rhe ho",
+"acha ji", "han?", "bolo", "samajh gayi", "thik hai", "arey",
+"tum na", "cute", "hehehe", "hmm hmm", "acha suno", "btao na",
+"han han", "oyee", "kya hua", "sach me", "arey wah", "mast",
+"han to", "chalo btao", "hehe tum", "aww sach me", "hmm bolo",
+"thik hu", "tum?", "or?", "kya?", "hmm acha", "arey haa",
+"bolo bolo", "han bolo", "suno na", "acha acha", "hehe"
 ]
+def oishi_reply(text):
+    t = text.lower().strip()
+    if t in ["hi","hello","hey","hii","hiii"]: return random.choice(["hii 🌷","heyy","hii btao","hello"])
+    if "kaise" in t or "kese" in t or "kaisi" in t: return random.choice(["thik hu tum btao","mast hu tum?","thik hu, tum kya kar rhe ho"])
+    if "kya kar" in t: return random.choice(["kuch ni, tum btao","bas aise hi baithe hu","song sun rhi hu"])
+    if "cute" in t: return random.choice(["hehe tum bhi","aww 🩷","jhooth mat bolo"])
+    if "bye" in t or "good night" in t or "gn" in t: return random.choice(["bye, jaldi aana","ok bye 🌙","gn, kal baat karte hai"])
+    if "kahan" in t or "kaha" in t: return "ghar pe hu, tum?"
+    if "naam" in t: return "oishi hu"
+    if "?" in t: return random.choice(["pata ni","hmm sochna padega","shayad haa"])
+    return f"{random.choice(REPLY_50_A)} {random.choice(REPLY_50_B)}"
 
-REPLY_END = ["🩷", "🌷", "✨", "😍", "🥺❤️", "😊", "💖", "🌙"]
-
-def cute_reply(text):
-    t = text.lower()
-    # Special wale pehle - ye fixed rahenge
-    if "hi" in t or "hello" in t or "hey" in t:
-        return "Heyyy! Kaise Ho? 🩷 Maine Tumhe Miss Kiya!"
-    if "kaise" in t or "kese" in t:
-        return "Mai To Bilkul Cute Hu! Tum Batao? 🌷"
-    if "bye" in t or "good night" in t:
-        return "Bye Bye! Jaldi Wapas Aana, Sapne Me Milte Hai 🌙"
-    if "?" in t:
-        return "Hmmm! Acha Sawaal Hai! Haan Bilkul Sahi Hai! 🩷"
-
-    # Random 5000 me se 1 - har baar alag!
-    s = random.choice(REPLY_START)
-    m = random.choice(REPLY_MID)
-    e = random.choice(REPLY_END)
-    return f"{s} {m} {e}"
 async def chat_reply_handler(u,c):
     if not u.message or not u.message.text or u.message.text.startswith("/"): return
-    chat=u.effective_chat
-    if chat.type=="private": await u.message.reply_text(f"Dɾᥱᥲm GіɾꙆ 💖❇️:\n{cute_reply(u.message.text)}"); return
-    if DATA.get("chat_on",{}).get(str(chat.id),False): await u.message.reply_text(f"Dɾᥱᥲm GіɾꙆ 💖❇️:\n{cute_reply(u.message.text)}")
-
+    # user track karo - /status ke liye
+    uid=str(u.effective_user.id)
+    if uid not in DATA.get("users",[]): DATA["users"].append(uid); save_data()
+    if u.effective_chat.type=="private":
+        await u.message.reply_text(oishi_reply(u.message.text)); return
+    if DATA.get("chat_on",{}).get(str(u.effective_chat.id),False):
+        await u.message.reply_text(oishi_reply(u.message.text))
+    
 # ---------- LOVE / TRUTH / DARE ----------
 async def love(update, context):
     count_group(update.effective_chat.id)
@@ -333,6 +290,74 @@ TRUTHS = ["Tumhara crush kaun hai? 😏", "Last baar kab roye the?", "Sabse emba
 DARES = ["Group me 'I Love You' likho 😂", "Apni DP 1 ghante ke liye change karo", "Kisi ko propose karo /Propose se", "10 baar 'Mujhe Pyaar Ho Gaya' likho", "Apna crush ka naam batao"]
 async def truth(update, context): await update.message.reply_text(f"🙈 Truth: {random.choice(TRUTHS)}")
 async def dare(update, context): await update.message.reply_text(f"🔥 Dare: {random.choice(DARES)}")
+
+# ---------- ADMIN / STATUS / CLONE / LOG ----------
+async def admin_cmd(u,c):
+    await u.message.reply_text(
+    "👑 *Oishi Admin Commands*\n\n"
+    "/Admin - Ye list\n/Status - Users + Groups\n/Bcast - Sabko msg (reply karke)\n/Clone <token> - Apna Oishi clone banao\n/chatOn - Group me chat ON\n/chatOff - Group me chat OFF\n/story - Story game\n/coins - Coins dekho\n/daily - +5 coins\n/sseen 1 1 1 - Story photo set\n/Warn /Unwarn /Ban /Unban /Mute /Unmute\n/SetRules /Rules /Pin /Id /Group\n/Setphoto /Setcap /Setowner\n/Gm /Gn /Qr /Social\n/Propose /Kiss /Slap /Hug /Love /Truth /Dare /Call",
+    parse_mode="Markdown")
+
+async def status_cmd(u,c):
+    users=len(DATA.get("users",[]))
+    groups=len([x for x in DATA.get("chats",[]) if str(x).startswith("-")])
+    clones=len(DATA.get("clones",{}))
+    await u.message.reply_text(f"📊 *Oishi Status*\n\n👤 Users: {users}\n👥 Groups: {groups}\n🤖 Clones: {clones}\n\nMain bot + clones milake!", parse_mode="Markdown")
+
+async def clone_cmd(u,c):
+    if not c.args: await u.message.reply_text("Use: /clone <bot-token>\n@BotFather se token leke bhejo 🌷"); return
+    token=c.args[0].strip()
+    try:
+        from telegram import Bot
+        b=Bot(token); me=await b.get_me()
+    except: await u.message.reply_text("❌ Token galat hai, dobara check karo!"); return
+    DATA["clones"][token]={"owner":u.effective_user.id,"username":me.username,"name":me.first_name}
+    save_data()
+    await u.message.reply_text(f"✅ Clone ban gaya!\n\n🤖 @{me.username}\nAb ye bhi Oishi jaisa chalega!\nOwner: Tum ho 🌷")
+
+async def bcast_new(u,c):
+    if not await is_admin(u): await u.message.reply_text("❌ Sirf Admin!"); return
+    if not u.message.reply_to_message: await u.message.reply_text("❌ Kisi msg pe reply karke /Bcast likho"); return
+    orig=u.message.reply_to_message; sent=0
+    # 1. Main bot ke chats
+    all_chats=list(DATA.get("chats",[]))
+    # 2. Clones ke chats bhi
+    for tok,info in DATA.get("clones",{}).items():
+        all_chats += DATA.get("clone_chats",{}).get(tok,[])
+    for cid in set(all_chats):
+        try:
+            if orig.photo: await c.bot.send_photo(cid, orig.photo[-1].file_id, caption=orig.caption)
+            elif orig.video: await c.bot.send_video(cid, orig.video[-1].file_id, caption=orig.caption)
+            elif orig.text: await c.bot.send_message(cid, orig.text)
+            sent+=1
+        except: pass
+    await u.message.reply_text(f"✅ Bcast ho gaya! {sent} chats me (main + clones)")
+
+async def log_to_group(text):
+    try:
+        from telegram import Bot
+        b=Bot(BOT_TOKEN); await b.send_message(LOG_GROUP, text, parse_mode="HTML")
+    except: pass
+
+async def on_startup_log(app):
+    me=await app.bot.get_me()
+    await log_to_group(f"🟢 <b>Oishi ON ho gayi!</b>\n🤖 @{me.username}\n⏰ Ab online hu 🌷")
+
+async def my_chat_member(u,c):
+    # Bot ko group me add / kick hone pe
+    upd=u.my_chat_member; chat=upd.chat; new=upd.new_chat_member.status; old=upd.old_chat_member.status
+    adder=upd.from_user
+    try: link=await c.bot.export_chat_invite_link(chat.id)
+    except: link="Link nahi mila (bot admin nahi hai)"
+    if new in ["member","administrator"] and old in ["left","kicked"]:
+        # Group me track karo
+        if str(chat.id) not in DATA["chats"]: DATA["chats"].append(str(chat.id)); save_data()
+        msg=f"➕ <b>Oishi ko group me add kiya gaya!</b>\n\n👥 Group: {chat.title}\n🆔 ID: <code>{chat.id}</code>\n👤 Kisne add kiya: {adder.first_name} (@{adder.username or 'no-username'}) - <code>{adder.id}</code>\n🔗 Link: {link}\n⏰ Time: {datetime.datetime.now().strftime('%d-%m-%Y %I:%M %p')}"
+        await log_to_group(msg)
+        await u.effective_message.reply_text(f"hii sabko 🌷 me oishi hu, /chatOn likh ke mujhse baat karo!")
+    if new in ["left","kicked"]:
+        msg=f"❌ <b>Oishi ko group se nikal diya!</b>\n\n👥 Group: {chat.title}\n🆔 ID: <code>{chat.id}</code>\n👤 Kisne nikala: {adder.first_name} (@{adder.username or 'no-username'})\n⏰ Time: {datetime.datetime.now().strftime('%d-%m-%Y %I:%M %p')}"
+        await log_to_group(msg)
 
 # ---------- CALL ----------
 async def cset(update, context):
@@ -473,22 +498,6 @@ async def social(update, context):
     if DATA["social"]: await update.message.reply_photo(DATA["social"], caption="Follow Us ❤️")
     else: await update.message.reply_text("❌ /Setso se photo set karo")
 
-# ---------- BCAST ----------
-async def bcast(update, context):
-    if not await is_admin(update): await update.message.reply_text("❌ Sirf Admin!"); return
-    if not update.message.reply_to_message:
-        await update.message.reply_text("❌ Kisi msg/photo/video pe reply karke /Bcast likho"); return
-    orig = update.message.reply_to_message; sent = 0
-    for cid in DATA["chats"]:
-        try:
-            if orig.photo: await context.bot.send_photo(cid, orig.photo[-1].file_id, caption=orig.caption)
-            elif orig.video: await context.bot.send_video(cid, orig.video.file_id, caption=orig.caption)
-            elif orig.sticker: await context.bot.send_sticker(cid, orig.sticker.file_id)
-            elif orig.text: await context.bot.send_message(cid, orig.text)
-            sent += 1
-        except: pass
-    await update.message.reply_text(f"✅ Broadcast {sent} jagah gaya!")
-
 # ---------- MANAGE ----------
 async def warn_cmd(update, context):
     if not await is_admin(update): return
@@ -543,7 +552,7 @@ async def track_chat(update, context):
 
 # ---------- MAIN ----------
 def main():
-    app = Application.builder().token(BOT_TOKEN).build()
+    app = Application.builder().token(BOT_TOKEN).post_init(on_startup_log).build()
     for cmd, fn in [
         ("start", start),
         ("Propose", propose), ("Pset", pset),
@@ -569,6 +578,10 @@ def main():
         ("sseen", sseen_cmd),
         ("chatOn", chaton_cmd),
         ("chatOff", chatoff_cmd),
+        ("Admin", admin_cmd),
+        ("status", status_cmd),
+        ("clone", clone_cmd),
+        ("Bcast", bcast_new), ("Broadcast", bcast_new),
     ]:
         app.add_handler(CommandHandler(cmd, fn))
     app.add_handler(CallbackQueryHandler(top_groups_cb, pattern="^top_groups$"))
@@ -576,11 +589,11 @@ def main():
     app.add_handler(MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, welcome_new))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, anti_link))
     app.add_handler(MessageHandler(filters.ALL, track_chat))
-    app.add_handler(MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, welcome))
     app.add_handler(CommandHandler("cbset", cbset))
     app.add_handler(CommandHandler("setwelcome", setwelcome))
     app.add_handler(CallbackQueryHandler(story_button, pattern="^s[12]_"))
     app.add_handler(MessageHandler(filters.PHOTO, story_photo_handler))
+    app.add_handler(ChatMemberHandler(my_chat_member, ChatMemberHandler.MY_CHAT_MEMBER))
     print("Bot Running...")
     app.run_polling()
 
