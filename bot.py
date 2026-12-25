@@ -33,6 +33,9 @@ DATA = load("data.json", {
 def save_data(): save("data.json", DATA)
 for k,v in {"clones":{},"users":[],"clone_chats":{},"coins":{},"chat_on":{},"story_photos":{},"welcome_photos":{},"photo_counter":{},"daily_last":{}}.items():
     DATA.setdefault(k,v)
+DATA.setdefault("sgp", None)
+DATA.setdefault("orders", {})
+DATA.setdefault("order_counter", 1000)
 CALL_COUNT = {}
 BLOCKED = {}
 
@@ -102,6 +105,135 @@ async def start(update, context):
     PHOTO = "https://kommodo.ai/i/EQQL6n33qJB4axJYmGRD"
     TEXT = "╭──────────────╮\n┃💫 🌸 𝐇ᴇʟʟᴏ... 💗ˎ˗ 𝐖ᴇʟᴄᴏᴍᴇ 🌿, 𝐓ᴏ\n┃    Dɾᥱᥲm GіɾꙆ 💖❇️ ✨\n╭───────────────\n┠ ➻ 𝐈'ᴍ 𝐘ᴏᴜʀ 𝐂ᴜᴛᴇ 𝐁ᴏᴛ 🐼\n┃    𝐓ᴀᴘ /sᴛᴀʀᴛ 𝐅ᴏʀ 𝐅ᴜɴ 💓\n┠ ➻ 🎀 /propose /kiss /hug /slap\n┃    𝐊ᴀʀᴏ 𝐀ɴᴅ 𝐌ᴀᴋᴇ 𝐅ʀɪᴇɴᴅs 💌\n╰──────────────────────── ·  · ✦"
     await update.message.reply_photo(photo=PHOTO, caption=TEXT)
+
+# ---------- SOCIAL GROW - SMM ----------
+OWNER_USERNAME = "@owner_Sween"
+
+async def setsgp(update, context):
+    if not await is_admin(update):
+        await update.message.reply_text("Only Admin!"); return
+    if update.message.reply_to_message and update.message.reply_to_message.photo:
+        DATA["sgp"] = update.message.reply_to_message.photo[-1].file_id; save_data()
+        await update.message.reply_text("SocialGrow Photo set!")
+    else:
+        await update.message.reply_text("Reply to any photo and type /setsgp")
+
+async def socialgrow(update, context):
+    text = "Grow Your Social Media Accounts With Dream Girl Bot\n\nUse:\n/Reels - To Boost Instagram Reels Views\n/Like - To Boost Instagram Reels Like\n\n/Orders - To See Your Orders"
+    if DATA.get("sgp"):
+        await update.message.reply_photo(DATA["sgp"], caption=text)
+    else:
+        await update.message.reply_text(text)
+
+def calc_views_price(amount):
+    # 10K Views = Rs.10, so 1K = Rs.1
+    return round(amount / 1000 * 1, 2)
+
+def calc_like_price(amount):
+    # 100 Like = Rs.50, so 1 Like = Rs.0.50
+    return round(amount * 0.50, 2)
+
+async def reels_cmd(update, context):
+    if len(context.args) < 2:
+        await update.message.reply_text("Type like this:\n/Reels 10000 https://instagram.com/reel/...\n\nMin: 10,000 Views | Max: 1,000,000,000 Views\nPrice: 10K Views = Rs.10"); return
+    try: amount = int(context.args[0])
+    except:
+        await update.message.reply_text("Amount must be a number! Example: /Reels 10000 link"); return
+    link = context.args[1]
+    if "instagram.com" not in link and "instagr.am" not in link:
+        await update.message.reply_text("Please send a valid Instagram link!"); return
+    if amount < 10000:
+        await update.message.reply_text("Minimum order is 10,000 Views!"); return
+    if amount > 1000000000:
+        await update.message.reply_text("Maximum is 1 Billion Views!"); return
+
+    price = calc_views_price(amount)
+    coins = int(price)
+    user = update.effective_user
+    oid = f"DG{DATA.get('order_counter', 1000) + 1}"
+    DATA["order_counter"] = DATA.get("order_counter", 1000) + 1
+
+    order = {
+        "id": oid, "user_id": user.id, "username": f"@{user.username}" if user.username else user.first_name,
+        "type": "Reels Views", "amount": amount, "link": link,
+        "price": price, "coins": coins, "status": "Pending",
+        "time": datetime.datetime.now().strftime("%d-%m-%Y %I:%M %p")
+    }
+    DATA["orders"][oid] = order; save_data()
+
+    msg = f"Confirm Your Order!\n\nOrder ID: {oid}\nViews: {amount}\nLink: {link}\nPrice: Rs. {price}\nCoins: {coins} Coins\n\nPay on this QR and share screenshot to {OWNER_USERNAME}.\nOrder will start after payment."
+    if DATA.get("qr"):
+        await update.message.reply_photo(DATA["qr"], caption=msg)
+    else:
+        await update.message.reply_text(msg)
+
+    admin_msg = f"NEW ORDER - Reels Views\n\nOrder ID: {oid}\nUser: {order['username']} (ID: {user.id})\nAmount: {amount} Views\nLink: {link}\nPrice: Rs. {price}\nStatus: Pending"
+    try: await context.bot.send_message(ADMIN_ID, admin_msg)
+    except: pass
+    await log_to_group(admin_msg)
+
+async def like_cmd(update, context):
+    if len(context.args) < 2:
+        await update.message.reply_text("Type like this:\n/Like 100 https://instagram.com/reel/...\n\nPrice: 100 Like = Rs.50"); return
+    try: amount = int(context.args[0])
+    except:
+        await update.message.reply_text("Amount must be a number! Example: /Like 100 link"); return
+    link = context.args[1]
+    if "instagram.com" not in link and "instagr.am" not in link:
+        await update.message.reply_text("Please send a valid Instagram link!"); return
+    if amount < 100:
+        await update.message.reply_text("Minimum order is 100 Likes!"); return
+
+    price = calc_like_price(amount)
+    coins = int(price)
+    user = update.effective_user
+    oid = f"DG{DATA.get('order_counter', 1000) + 1}"
+    DATA["order_counter"] = DATA.get("order_counter", 1000) + 1
+
+    order = {
+        "id": oid, "user_id": user.id, "username": f"@{user.username}" if user.username else user.first_name,
+        "type": "Reels Like", "amount": amount, "link": link,
+        "price": price, "coins": coins, "status": "Pending",
+        "time": datetime.datetime.now().strftime("%d-%m-%Y %I:%M %p")
+    }
+    DATA["orders"][oid] = order; save_data()
+
+    msg = f"Confirm Your Order!\n\nOrder ID: {oid}\nLikes: {amount}\nLink: {link}\nPrice: Rs. {price}\nCoins: {coins} Coins\n\nPay on this QR and share screenshot to {OWNER_USERNAME}."
+    if DATA.get("qr"):
+        await update.message.reply_photo(DATA["qr"], caption=msg)
+    else:
+        await update.message.reply_text(msg)
+
+    admin_msg = f"NEW ORDER - Reels Like\n\nOrder ID: {oid}\nUser: {order['username']} (ID: {user.id})\nAmount: {amount} Likes\nLink: {link}\nPrice: Rs. {price}\nStatus: Pending"
+    try: await context.bot.send_message(ADMIN_ID, admin_msg)
+    except: pass
+    await log_to_group(admin_msg)
+
+async def orders_cmd(update, context):
+    uid = update.effective_user.id
+    my = [o for o in DATA.get("orders", {}).values() if str(o.get("user_id")) == str(uid)]
+    if not my:
+        await update.message.reply_text("You have no orders yet.\nOrder from /SocialGrow"); return
+    my = sorted(my, key=lambda x: x["id"], reverse=True)[:10]
+    txt = "Your Orders:\n\n"
+    for o in my:
+        txt += f"{o['id']} - {o['type']} {o['amount']}\nPrice: Rs.{o['price']} | Status: {o['status']}\nLink: {o['link']}\n\n"
+    await update.message.reply_text(txt)
+
+async def order_status_cmd(update, context, new_status):
+    if not await is_admin(update):
+        await update.message.reply_text("Only Admin!"); return
+    if not context.args:
+        await update.message.reply_text(f"Use: /Order{new_status} DG1001"); return
+    oid = context.args[0].upper()
+    if oid not in DATA.get("orders", {}):
+        await update.message.reply_text("Order ID not found!"); return
+    DATA["orders"][oid]["status"] = new_status; save_data()
+    o = DATA["orders"][oid]
+    await update.message.reply_text(f"{oid} status changed to {new_status}")
+    try:
+        await context.bot.send_message(o["user_id"], f"Order Update!\n\nOrder ID: {oid}\nType: {o['type']} {o['amount']}\nStatus: {new_status}")
+    except: pass
 
 # ---------- WELCOME - SAME PHOTO + SAME MESSAGE ----------
 WELCOME_PHOTO = "https://kommodo.ai/i/EQQL6n33qJB4axJYmGRD"
@@ -568,14 +700,24 @@ def add_all_handlers(app):
         ("Group", group_cmd), ("group", group_cmd),
         ("SetGm", set_gm), ("Gm", gm), ("GoodMorning", gm), ("setgm", set_gm), ("gm", gm),
         ("SetGn", set_gn), ("Gn", gn), ("GoodNight", gn), ("setgn", set_gn), ("gn", gn),
-        ("SQr", sqr), ("Qr", qr_cmd), ("sqr", sqr), ("qr", qr_cmd),
-        ("Setso", setso), ("Social", social), ("setso", setso), ("social", social),
         ("Warn", warn_cmd), ("Unwarn", unwarn_cmd), ("warn", warn_cmd), ("unwarn", unwarn_cmd),
         ("Ban", ban_cmd), ("Unban", unban_cmd), ("ban", ban_cmd), ("unban", unban_cmd),
         ("Mute", mute_cmd), ("Unmute", unmute_cmd), ("mute", mute_cmd), ("unmute", unmute_cmd),
         ("story", story_cmd), ("coins", coins_cmd), ("daily", daily_cmd), ("sseen", sseen_cmd),
         ("chatOn", chaton_cmd), ("chatOff", chatoff_cmd), ("chaton", chaton_cmd), ("chatoff", chatoff_cmd),
         ("Admin", admin_cmd), ("Bcast", bcast_new), ("Broadcast", bcast_new), ("bcast", bcast_new),
+        ("SocialGrow", socialgrow), ("socialgrow", socialgrow),
+        ("SetSgp", setsgp), ("setsgp", setsgp),
+        ("Reels", reels_cmd), ("reels", reels_cmd),
+        ("Like", like_cmd), ("like", like_cmd),
+        ("Orders", orders_cmd), ("orders", orders_cmd),
+        ("OrderSuccess", lambda u,c: order_status_cmd(u,c,"Success")),
+        ("OrderCancel", lambda u,c: order_status_cmd(u,c,"Cancel")),
+        ("OrderProgress", lambda u,c: order_status_cmd(u,c,"In Progress")),
+        ("SQr", sqr), ("Qr", qr_cmd), ("sqr", sqr), ("qr", qr_cmd),
+        ("SetQr", sqr), ("SetQR", sqr), ("setqr", sqr), ("setQr", sqr),
+        ("Setso", setso), ("Social", social), ("setso", setso), ("social", social),
+        ("SoSet", setso), ("Soset", setso), ("soset", setso), ("soSet", setso),
     ]:
         app.add_handler(CommandHandler(cmd, fn))
     app.add_handler(CallbackQueryHandler(top_groups_cb, pattern="^top_groups$"))
