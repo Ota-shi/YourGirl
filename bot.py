@@ -107,7 +107,7 @@ async def start(update, context):
     await update.message.reply_photo(photo=PHOTO, caption=TEXT)
 
 # ---------- SOCIAL GROW - SMM ----------
-OWNER_USERNAME = "@owner_Sween"
+OWNER_USERNAME = "@OwnerSween"
 
 async def setsgp(update, context):
     if not await is_admin(update):
@@ -135,7 +135,7 @@ def calc_like_price(amount):
 
 async def reels_cmd(update, context):
     if len(context.args) < 2:
-        await update.message.reply_text("Type like this:\n/Reels 10000 https://instagram.com/reel/...\n\nMin: 10,000 Views | Max: 1,000,000,000 Views\nPrice: 10K Views = Rs.10"); return
+        await update.message.reply_text("Type like this:\n/Reels 10000 💌 Your Reels Link\n\nMin: 10,000 Views | Max: 1,000,000,000 Views\nPrice: 10K Views = Rs.10"); return
     try: amount = int(context.args[0])
     except:
         await update.message.reply_text("Amount must be a number! Example: /Reels 10000 link"); return
@@ -174,7 +174,7 @@ async def reels_cmd(update, context):
 
 async def like_cmd(update, context):
     if len(context.args) < 2:
-        await update.message.reply_text("Type like this:\n/Like 100 https://instagram.com/reel/...\n\nPrice: 100 Like = Rs.50"); return
+        await update.message.reply_text("Type like this:\n/Like 100 💌 Your Reels Link\n\nPrice: 100 Like = Rs.50"); return
     try: amount = int(context.args[0])
     except:
         await update.message.reply_text("Amount must be a number! Example: /Like 100 link"); return
