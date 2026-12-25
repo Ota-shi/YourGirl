@@ -694,7 +694,7 @@ def main():
         app.add_handler(MessageHandler(filters.PHOTO, story_photo_handler))
         app.add_handler(ChatMemberHandler(my_chat_member, ChatMemberHandler.MY_CHAT_MEMBER))
         for t in DATA.get("clones", {}).values():
-        asyncio.create_task(start_clone_bot(t))
+                asyncio.create_task(start_clone_bot(t))
         print("Bot Running...")
     app.run_polling()
 
