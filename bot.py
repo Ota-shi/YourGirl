@@ -651,7 +651,7 @@ async def track_chat(update, context):
 
 # ---------- MAIN ----------
 def main():
-    app = Application.builder().token(BOT_TOKEN).post_init(on_startup_log).build()
+    app = Application.builder().token(BOT_TOKEN).build()
     for cmd, fn in [
         ("start", start),
         ("Propose", propose), ("Pset", pset),
