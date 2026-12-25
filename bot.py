@@ -472,7 +472,9 @@ async def bcast_new(u,c):
             sent += 1
         except: pass
     await u.message.reply_text(f"✅ Bcast ho gaya! {sent} jagah bhej diya!")
-       return
+
+async def setblockmsg4(update, context):
+    if not await is_admin(update): return
     if context.args:
         DATA['call']['msg4'] = " ".join(context.args); save_data()
         await update.message.reply_text(f"✅ Block Msg (4): {DATA['call']['msg4']}")
