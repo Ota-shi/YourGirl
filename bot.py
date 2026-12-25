@@ -471,9 +471,10 @@ async def bcast_new(u,c):
             await c.bot.copy_message(chat_id=uid, from_chat_id=u.effective_chat.id, message_id=msg.message_id)
             sent += 1
         except: pass
-    await u.message.reply_text(f"✅ Bcast ho gaya! {sent} jagah bhej diya!")in(update): return
+    await u.message.reply_text(f"✅ Bcast ho gaya! {sent} jagah bhej diya!")
+       return
     if context.args:
-        DATA["call"]["msg4"] = " ".join(context.args); save_data()
+        DATA['call']['msg4'] = " ".join(context.args); save_data()
         await update.message.reply_text(f"✅ Block Msg (4): {DATA['call']['msg4']}")
 async def call_cmd(update, context):
     count_group(update.effective_chat.id)
