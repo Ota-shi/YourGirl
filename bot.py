@@ -682,20 +682,20 @@ def main():
         ("Bcast", bcast_new), ("Broadcast", bcast_new),
     ]:
         app.add_handler(CommandHandler(cmd, fn))
-    app.add_handler(CallbackQueryHandler(top_groups_cb, pattern="^top_groups$"))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chat_reply_handler, block=False))
-    app.add_handler(MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, welcome_new))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, anti_link))
-    app.add_handler(MessageHandler(filters.ALL, track_chat))
-    app.add_handler(CommandHandler("cbset", cbset))
-    app.add_handler(CommandHandler("setwelcome", setwelcome))
-    app.add_handler(CallbackQueryHandler(story_button, pattern="^s[12]_"))
-    app.add_handler(CommandHandler("clone", clone_cmd))
-    app.add_handler(MessageHandler(filters.PHOTO, story_photo_handler))
-    app.add_handler(ChatMemberHandler(my_chat_member, ChatMemberHandler.MY_CHAT_MEMBER))
-    for t in DATA.get("clones", {}).values():
-    asyncio.create_task(start_clone_bot(t))
-    print("Bot Running...")
+        app.add_handler(CallbackQueryHandler(top_groups_cb, pattern="^top_groups$"))
+        app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chat_reply_handler, block=False))
+        app.add_handler(MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, welcome_new))
+        app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, anti_link))
+        app.add_handler(MessageHandler(filters.ALL, track_chat))
+        app.add_handler(CommandHandler("cbset", cbset))
+        app.add_handler(CommandHandler("setwelcome", setwelcome))
+        app.add_handler(CallbackQueryHandler(story_button, pattern="^s[12]_"))
+        app.add_handler(CommandHandler("clone", clone_cmd))
+        app.add_handler(MessageHandler(filters.PHOTO, story_photo_handler))
+        app.add_handler(ChatMemberHandler(my_chat_member, ChatMemberHandler.MY_CHAT_MEMBER))
+        for t in DATA.get("clones", {}).values():
+        asyncio.create_task(start_clone_bot(t))
+        print("Bot Running...")
     app.run_polling()
 
 if __name__ == "__main__":
